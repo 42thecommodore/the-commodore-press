@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Affiliate links on books — content/affiliate.json",
+  "description": "Switched off while either line is empty: every book links where it always has, and no page changes. With both set, a Life's book that carries an `isbn` links to the provider under the editor's account (rel=\"sponsored\"), and the colophon prints a line saying so. The link format is in build/affiliate.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "provider": { "type": "string", "enum": ["", "Bookshop.org"], "description": "The bookseller, by name, exactly: \"Bookshop.org\". The colophon names it. Only a provider build/affiliate.mjs has a documented link format for can be switched on." },
+    "id": { "type": "string", "x-means": ["affiliate", "affiliate id", "account"], "description": "Your own affiliate ID, from your Bookshop.org affiliate dashboard (a number at the top of your profile page). Leave empty to keep affiliate links off." }
+  }
+}

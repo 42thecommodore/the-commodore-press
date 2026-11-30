@@ -64,6 +64,7 @@ The files use one-letter names to stay compact. Hover any of them in the editor;
 | `timeline` | `y` · `t` | **year** · **text** |
 | `reading` | `t` · `a` · `u` · `why` | **title** · **author** · **url** · why this one |
 | `bio` (lives) | `t` · `a` · `y` · `why` · `u` | **title** · **author** · **year** · why this one · a **link**, only when the place to start is not a book (an article, an exhibition) |
+| `listen` (lives) | `show` · `ep` · `n` · `d` · `u` · `why` | the **show** · the **episode**'s own title · its **number**, if the show numbers them · the **date** published · the episode's own page · what it adds |
 | `across` | `to` · `label` · `txt` | where it points · its name · the dash-led note |
 | a life | `n` | the person's **name** |
 | atlas `people` | `take` · `kept` · `p` | your reading of them · lines kept from them · principle ids |
@@ -126,6 +127,18 @@ is quick; `npm run links -- --all` re-checks everything from scratch.
 
 Run it every month or two. Link rot is silent: the page looks perfect and the reading
 list points at nothing. Eight of them had accumulated by September 2026.
+
+#### A podcast episode about a life
+
+A Life can carry a **Listen** list: episodes about that person, printed under "Listen" on the entry and in the library's reader. Add a `listen` list to the life's file, one line per episode:
+
+```json
+"listen": [
+  { "show": "In Our Time", "ep": "The episode's own title, as the show prints it", "n": "112", "d": "2024-05-02", "u": "https://…the episode's own page…", "why": "One line on what it adds that the entry does not." }
+]
+```
+
+`show`, `ep` and `u` are required; `n` only if the show numbers its episodes, `d` as YYYY-MM-DD, `why` optional. The link is the episode's own page, not the show's home page or a search, and someone must have opened it and found it is about this person by name; an episode nobody has checked goes in `dashboard/research-leads.md` instead. `why` is the house's line, not the show's blurb: quote the show only word for word, from what you saw. The check refuses an http link, a date in any other shape, a line with no show, title or link, and the same episode twice; `npm run links` visits every one.
 
 ### 4. Link two entries together
 
@@ -215,7 +228,7 @@ That makes `content/log/<today>-the-question-goes-with-the-number.md`. Open it a
 
 Below that it is plain writing. A blank line between paragraphs. `[Forty-Two](press:forty-two)` links to that entry. A line starting `>` is a quotation, and only if you have the words in front of you. Any number needs a line under `## Sources` saying where you read it; the check will not let a published piece through without one.
 
-Once published it appears at `/log/`, in the library's menu, in search, and in `feed.xml` in full. The Log link shows up in the library only once there is a published piece. Ask Claude for `/press-log` to draft with you.
+Once published it appears at `/log/`, in the library's menu, in search, and in `feed.xml` in full. The Log link shows up in the library only once there is a published piece. Its reading time ("6 min read") is counted for you from the prose, not counting the `## Sources` list, and prints on the piece, in the Log's list, on the contents page and in search; a draft shows it nowhere. You never type a number of minutes anywhere on the site: the Lives get theirs the same way, from the one count in `build/minutes.mjs`. Ask Claude for `/press-log` to draft with you.
 
 ### 10. Turn on the newsletter
 
@@ -284,6 +297,10 @@ Every **Sunday at 7:00**, Claude runs one improvement on its own while you are a
 - **It only runs while the Claude app is open.** If the Mac is asleep at 7:00, it runs the next time the app opens.
 - **What it will not do.** It does not choose new people for the shelf. It only drafts a Life you have marked `commissioned` in the queue. It does not touch the Atlas, the Log, the design or the tools. It does not cite a document it could not open; anything it could not open goes in `research-leads.md`. If it finds something wrong on a published page, it proposes a numbered correction on its branch. The correction reaches readers only when you ship.
 - **To throw a week away**, ignore the branch, or delete it on GitHub.
+
+### 17. Turn on affiliate links
+
+Affiliate links are off until you switch them on, and while they are off no page changes. To switch them on, open `content/affiliate.json` and fill in both lines: `"provider": "Bookshop.org"` and `"id"` with your own affiliate ID from your Bookshop.org dashboard. Before you do, confirm on Bookshop.org's affiliate help page that a book link still looks like `bookshop.org/a/<your id>/<ISBN-13>` (see `dashboard/research-leads.md`). Only a Life's book that has an `isbn` in its `bio` goes to Bookshop.org, and you copy that number from the publisher's page or a library record you opened; every other book keeps its library search, and an article or archive (`bio.u`) is never touched. Then run `npm run check`, which refuses half a switch and an ISBN that does not add up, and `npm run links`, which visits the new links. Once on, every such link says `rel="sponsored"` and the colophon prints a line telling readers the house earns a small commission. To switch off, empty both lines.
 
 ---
 

@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, unknownKeys } from "./json.mjs";
 import { loadLog, logRefs, hasSources } from "../build/log.mjs";
+import { PROVIDERS, affiliateOn, affiliateColophon, bookLink, isbn13 } from "../build/affiliate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const p = (...a) => path.join(ROOT, ...a);
@@ -258,6 +259,35 @@ for (const { file, data } of books) {
   (data.timeline || []).forEach((t, i) => { if (!t.y || !t.t) err(file, `timeline[${i}] needs \`y\` and \`t\``); });
 }
 
+/* ---------- a Life's "Listen" list: episodes, each one opened ----------
+   Luca asked for podcasts on Lives (November 2026). An episode line is a citation like any
+   other: a link to the episode's own page, which someone played and found to name this person.
+   The shape is held here so a half-pasted line — no link, a date in the show's own format, the
+   same episode twice — cannot print. http is an error here, not a warning: these are new links,
+   and an http episode page is almost always a copy of an https one. */
+for (const { file, data } of lives) {
+  if (data.listen == null) continue;
+  if (!Array.isArray(data.listen) || !data.listen.length) { err(file, "`listen` is empty — list at least one episode, or remove the field"); continue; }
+  const seenU = new Map();
+  data.listen.forEach((e, i) => {
+    const at = `listen[${i}]`;
+    if (!e || typeof e !== "object") return err(file, `${at} must be an object: { "show", "ep", "u" }`);
+    ["show", "ep", "u"].forEach(k => { if (typeof e[k] !== "string" || !e[k].trim()) err(file, `${at} needs \`${k}\` — ${{ show: "the show's name", ep: "the episode's own title, as the show prints it", u: "the episode's own page" }[k]}`); });
+    if (typeof e.u === "string" && e.u) {
+      if (!e.u.startsWith("https://") && !httpOK[e.u]) err(file, `${at}.u is not https: ${e.u.slice(0, 60)} — use the https page, or record why in content/http-allowlist.json`);
+      if (seenU.has(e.u)) err(file, `${at}.u is the same episode as listen[${seenU.get(e.u)}] — list each episode once`);
+      else seenU.set(e.u, i);
+    }
+    if (e.d != null) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(e.d));
+      const ok = m && (() => { const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3]; })();
+      if (!ok) err(file, `${at}.d is "${e.d}" — write the date published as YYYY-MM-DD, e.g. "2024-05-02"`);
+      else if (e.d > new Date().toISOString().slice(0, 10)) err(file, `${at}.d is ${e.d}, which has not happened yet`);
+    }
+    if (e.n != null && (typeof e.n !== "string" || !/^[0-9A-Za-z.\-]{1,12}$/.test(e.n))) err(file, `${at}.n is ${JSON.stringify(e.n)} — the episode number as text, e.g. "112", and only if the show numbers its episodes`);
+  });
+}
+
 /* ---------- every URL must be well-formed and https ---------- */
 const walkUrls = (node, file, at = "") => {
   if (node == null) return;
@@ -498,6 +528,57 @@ for (const s of cssRules.filter(r => !r.sel.includes(" ") && /^[a-z]*\.[\w-]+$/.
   }
 }
 
+/* ---------- affiliate links on books: one formula, and never undisclosed ----------
+   The house earns from book links (Luca's decision, 2026-11-30), switched off until
+   content/affiliate.json names a provider and the editor's id. The colophon promises that
+   nothing on the site is hidden from the reader; a link that pays the house and does not say
+   so would break that. So: the link is built only in build/affiliate.mjs (a second formula in
+   the reader or the entry page could send one of them to the shop unmarked); every printed
+   book link takes its rel from that formula; and when it is on, the colophon's disclosure is
+   wired in and every link it rewrites carries rel="sponsored". */
+{
+  const a = one("content/affiliate.json"), F = "content/affiliate.json";
+  if (a) {
+    fieldsOf(schema("affiliate"), a, F);
+    if (!!a.provider !== !!a.id) err(F, a.provider ? "`provider` is set but `id` is empty — put your own affiliate ID in, or empty both to keep affiliate links off" : "`id` is set but `provider` is empty — name the bookseller (\"Bookshop.org\"), or empty both to keep affiliate links off");
+    if (a.provider && !PROVIDERS[a.provider]) err(F, `no documented link format for "${a.provider}" in build/affiliate.mjs — the providers it knows are ${Object.keys(PROVIDERS).join(", ")}`);
+    if (a.id && !/^[A-Za-z0-9_-]+$/.test(a.id)) err(F, "`id` should be the affiliate ID alone (letters and digits), not a link or a placeholder");
+  }
+  for (const { file, data } of lives) {
+    const bio = data.bio;
+    if (!bio || bio.isbn == null) continue;
+    if (!isbn13(bio.isbn)) err(file, `bio.isbn "${bio.isbn}" is not a valid ISBN-13 (13 digits starting 978 or 979, check digit included) — copy it from the record you opened`);
+    if (bio.u) err(file, "bio has both `u` and `isbn` — `u` says the place to start is not a book; keep one");
+  }
+  // one formula: no library or bookseller address typed outside build/affiliate.mjs
+  const hosts = ["worldcat.org", ...Object.values(PROVIDERS).map(x => x.host)];
+  const walk = d => fs.existsSync(p(d)) ? fs.readdirSync(p(d), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+  for (const f of ["theme", "templates", "build"].flatMap(walk)) {
+    if (f === path.join("build", "affiliate.mjs") || !/\.(m?js|html|css)$/.test(f)) continue;
+    const src = fs.readFileSync(p(f), "utf8"), h = hosts.find(x => src.toLowerCase().includes(x));
+    if (h) err(f, `builds a book link to ${h} itself — print bookLink() from build/affiliate.mjs (the reader prints b.bio.href), so a book never goes to a shop by one road and a library by another`);
+  }
+  // every printed book link carries the rel its formula gave it, sponsored or not
+  for (const f of ["build/pages.mjs", "theme/press.js"]) {
+    const src = fs.readFileSync(p(f), "utf8"), links = [...src.matchAll(/href="\$\{(L|b\.bio)\.href\}"[^>]*>/g)];
+    if (!links.length) err(f, "prints no book link from build/affiliate.mjs — the Life's book must link through bookLink()");
+    for (const [tag, v] of links) if (!tag.includes(`rel="\${${v}.rel}"`)) err(f, `a book link (\`${tag.slice(0, 60)}…\`) does not take its rel from the formula — write rel="\${${v}.rel}", so an affiliate link always says rel="sponsored"`);
+  }
+  if (a && affiliateOn(a)) {
+    const line = affiliateColophon(a);
+    if (!line.includes(a.provider) || !/commission/.test(line)) err("build/affiliate.mjs", "affiliateColophon() must name the provider and say the house earns a commission");
+    if (!fs.readFileSync(p("templates/shell.html"), "utf8").includes("<!--AFFCOLOPHON-->")) err("templates/shell.html", "affiliate links are on, but the colophon has no <!--AFFCOLOPHON--> seam — readers would not be told the house earns from book links");
+    if (!/\.replace\(\s*"<!--AFFCOLOPHON-->"\s*,\s*affiliateColophon\(\)\s*\)/.test(fs.readFileSync(p("build/build.mjs"), "utf8"))) err("build/build.mjs", "affiliate links are on, but the build does not fill <!--AFFCOLOPHON--> from affiliateColophon() — the disclosure would not print");
+    let n = 0;
+    for (const { file, data } of lives) if (data.bio) {
+      const L = bookLink(data.bio, a);
+      if (L.sponsored) { n++; if (!/\bsponsored\b/.test(L.rel)) err(file, "its book link goes to the bookseller without rel=\"sponsored\" — fix bookLink() in build/affiliate.mjs"); }
+    }
+    if (!n) warn(F, `affiliate links are on, but no Life's book carries an \`isbn\`, so no link goes to ${a.provider} yet — add bio.isbn from a record you opened`);
+  }
+}
+
 /* ---------- Captain of the day: a crew the editor picked, every one on the shelf ----------
    The list is chosen by hand so nobody is cast as a captain by default. A name that is not
    a life would print an empty card on the front door. */
@@ -557,6 +638,24 @@ for (const s of cssRules.filter(r => !r.sel.includes(" ") && /^[a-z]*\.[\w-]+$/.
     if (f === path.join("build", "mark.mjs") || !/\.(m?js|css|html)$/.test(f)) continue;
     const src = fs.readFileSync(p(f), "utf8");
     if (MARK_PATHS.some(m => src.includes(m))) err(f, "draws the press mark by hand — use {{MARK …}}, {{MARK_MASK}}, {{MARK_FAVICON}} or build/mark.mjs, so there is one drawing");
+  }
+}
+
+/* ---------- one reading time ----------
+   An entry's minutes print in up to six places (the reader, its page, the shelf, search, the
+   contents page, the Captain of the day). Until 2026-11-30 the formula sat in build/pages.mjs and
+   the reader borrowed its answer; when the shelf, search and the Log took minutes too, a second
+   `Math.round(words / 200)` anywhere would have let one entry print two numbers. The formula is
+   build/minutes.mjs (minutesFor); everything else prints b.mins or x.mins. npm test holds the
+   printed numbers equal; this stops a second count before it is written. */
+{
+  const walk = d => fs.existsSync(p(d)) ? fs.readdirSync(p(d), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+  const RATE = /Math\.(?:round|ceil|floor)\((?:[^()]|\([^()]*\))*\/\s*(?:1[5-9]\d|2\d\d|3[0-4]\d)\s*\)|WORDS_PER_MINUTE\s*=/;
+  for (const f of ["theme", "templates", "build"].flatMap(walk)) {
+    if (f === path.join("build", "minutes.mjs") || !/\.(m?js|html)$/.test(f)) continue;
+    const src = fs.readFileSync(p(f), "utf8"), m = src.match(RATE);
+    if (m) err(f, `counts reading time itself (\`${m[0].slice(0, 48)}\`) — use minutesFor() from build/minutes.mjs, or print the entry's b.mins, so one entry never shows two numbers`);
   }
 }
 

@@ -166,9 +166,35 @@ else {
   var feedNote = `; updates.xml parses and carries all ${items.length} titles, lives and corrections`;
 }
 
+/* Affiliate links, as built (build/affiliate.mjs). Off, no page and no library file names the
+   bookseller at all: switching the mechanism in changed nothing a reader receives. On, every
+   link to it says rel="sponsored", the reader's data carries the same rel, and the front
+   door's colophon prints the disclosure. */
+{
+  const { readAffiliate, affiliateOn, affiliateColophon, PROVIDERS } = await import("../build/affiliate.mjs");
+  const a = readAffiliate(), on = affiliateOn(a);
+  const shopHosts = Object.values(PROVIDERS).map(x => x.host);
+  const libs = fs.readdirSync(DIST).filter(f => /^library\.[0-9a-f]+\.js$/.test(f)).map(f => path.join(DIST, f));
+  let sponsored = 0;
+  for (const f of [...pages, ...libs]) {
+    const h = fs.readFileSync(f, "utf8"), rel = path.relative(DIST, f);
+    const named = shopHosts.filter(x => h.includes(x + "/a/"));
+    if (!on) { need(!named.length, rel, `links ${named[0]} while affiliate links are off — content/affiliate.json is empty, so no page may change`); continue; }
+    for (const m of h.matchAll(/<a\b[^>]*href="https:\/\/([^/"]+)\/a\/[^"]*"[^>]*>/g)) if (shopHosts.includes(m[1])) {
+      sponsored++; need(/rel="[^"]*\bsponsored\b/.test(m[0]), rel, `an affiliate link has no rel="sponsored": ${m[0].slice(0, 90)}`);
+    }
+    // the reader's data: each book bound for the shop carries its rel beside its href
+    for (const m of h.matchAll(/"href":"https:\/\/([^/"]+)\/a\/[^"]*","rel":"([^"]*)"/g)) if (shopHosts.includes(m[1])) {
+      sponsored++; need(/\bsponsored\b/.test(m[2]), rel, "a book in the reader's data goes to the bookseller without rel sponsored");
+    }
+  }
+  if (on) need(fs.readFileSync(path.join(DIST, "index.html"), "utf8").includes(affiliateColophon(a).trim().slice(0, 60)), "index.html", `affiliate links are on, but the colophon does not print the disclosure`);
+  var affNote = on ? `; affiliate links on (${a.provider}): ${sponsored} carry rel sponsored, the colophon discloses` : "; affiliate links off: no page names a bookseller";
+}
+
 const g = s => `\x1b[32m${s}\x1b[0m`, r = s => `\x1b[31m${s}\x1b[0m`;
 if (fails.length) {
   console.error(`\n${r("✗")} ${fails.length} problem(s) a search engine or a link preview would meet:\n  ${fails.slice(0, 40).join("\n  ")}${fails.length > 40 ? `\n  … and ${fails.length - 40} more` : ""}\n`);
   process.exit(1);
 }
-console.log(`${g("✓")} ${pages.length} pages: title, description under 160, canonical in the sitemap, share card and tags, JSON-LD, icons — every file they name is in dist/, nothing loaded from another site${typeof feedNote === "string" ? feedNote : ""}`);
+console.log(`${g("✓")} ${pages.length} pages: title, description under 160, canonical in the sitemap, share card and tags, JSON-LD, icons — every file they name is in dist/, nothing loaded from another site${typeof feedNote === "string" ? feedNote : ""}${affNote}`);

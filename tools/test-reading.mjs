@@ -14,6 +14,9 @@
  *   - a selected passage is quoted verbatim, in whole words, with a link to the passage
  *   - the progress line reaches "Finished", and the browser remembers it
  *   - the library and the entry page agree on the minutes and on what to read next
+ *   - every Life's minutes are its own page's on the Lives shelf, in search, on the contents page
+ *     and on the Captain of the day; a Log piece's on its page, the listing and the contents
+ *     (from a fixture, while nothing is published), and a draft's nowhere
  *   - the front door's arrow keys leave a focused control alone
  *   - Esc closes only what is open — the share sheet, then the reader, and a selected
  *     passage is let go before anything closes — and never takes the reader off the page;
@@ -85,6 +88,22 @@ if (!fs.existsSync(dist("index.html"))) { console.error("\n  No dist/ — run `n
   t("a Share button in every top bar", bad.share);
   t("exactly one end-of-entry block", bad.end);
   t("every Read next link opens a page that exists", bad.next);
+  /* Listen: every episode a Life lists is printed, linked, on its page and in the library's
+     reader — a field the build forgot to carry would drop the episodes without a word */
+  const LD = path.join(ROOT, "content/lives"), lib = fs.readdirSync(dist()).find(f => /^library\.[0-9a-f]+\.js$/.test(f));
+  const libText = lib ? fs.readFileSync(dist(lib), "utf8") : "", lost = [];
+  let nListen = 0;
+  for (const f of fs.readdirSync(LD).filter(f => f.endsWith(".json"))) {
+    const L = JSON.parse(fs.readFileSync(path.join(LD, f), "utf8"));
+    if (!L.listen) continue;
+    nListen++;
+    const sec = (fs.readFileSync(dist("l", L.id, "index.html"), "utf8").match(/<section class="s[^"]*" id="s-listen">[^]*?<\/section>/) || [""])[0];
+    for (const e of L.listen) {
+      if (!sec.includes(`href="${e.u}"`)) lost.push(`${L.id} page: ${e.u}`);
+      if (!libText.includes(JSON.stringify(e.u))) lost.push(`${L.id} reader: ${e.u}`);
+    }
+  }
+  res.push({ n: `every Listen episode is linked on its page and in the reader (${nListen} lives)`, ok: !lost.length, d: lost.slice(0, 5).join(", ") });
   report("Entry pages", res);
 }
 
@@ -121,6 +140,56 @@ if (!fs.existsSync(dist("index.html"))) { console.error("\n  No dist/ — run `n
 {
   const ids = fs.readdirSync(dist("t")), quiet = ids.filter(id => !/<p class="retired">[^<]*retired/.test(fs.readFileSync(dist("t", id, "index.html"), "utf8")));
   report("Retired titles", [{ n: `every retired title's page says the Press is retired (${ids.length} pages)`, ok: ids.length > 0 && !quiet.length, d: quiet.slice(0, 5).join(", ") }]);
+}
+
+/* ---------- one reading time per entry ----------
+   An entry's minutes print in the reader, on its own page, on the Lives shelf, in search, on the
+   contents page and on the Captain of the day; a Log piece's on its page, the Log's listing and
+   the contents page. They are counted once (build/minutes.mjs), so two places can only disagree
+   if someone writes a second count. This holds the contents page to every Life's own page here,
+   and the shelf, search and the Captain in the browser below. The Log has published nothing yet,
+   so its pages are built from a fixture: one published piece and one draft, which must print
+   nowhere. */
+const PAGE_MINS = Object.fromEntries(fs.readdirSync(dist("l")).map(id => {
+  const html = fs.readFileSync(dist("l", id, "index.html"), "utf8");
+  const conf = JSON.parse((html.match(/Reading\.page\((\{.*?\})\)<\/script>/s) || [, "{}"])[1]);
+  return [id, conf.mins];
+}));
+{
+  const res = [], contents = fs.readFileSync(dist("contents", "index.html"), "utf8");
+  const listed = Object.fromEntries([...contents.matchAll(/<a href="\.\.\/l\/([^/]+)\/">[^]*?data-mins="(\d+)">(\d+) min</g)].map(m => [m[1], [+m[2], +m[3]]]));
+  const off = Object.entries(PAGE_MINS).filter(([id, m]) => !listed[id] || listed[id][0] !== m || listed[id][1] !== m)
+    .map(([id, m]) => `${id}: contents ${listed[id] ? listed[id][1] : "none"}, its page ${m}`);
+  res.push({ n: `the contents page prints every Life's own minutes (${Object.keys(PAGE_MINS).length} lives)`, ok: Object.keys(PAGE_MINS).length > 0 && !off.length, d: off.slice(0, 4).join(" · ") });
+
+  const { publishedLog, loadLog, readText } = await import("../build/log.mjs");
+  const { minutesFor } = await import("../build/minutes.mjs");
+  const { writeLog, writeContents } = await import("../build/pages.mjs");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cp-log-"));
+  try {
+    fs.mkdirSync(path.join(tmp, "content/log"), { recursive: true }); fs.mkdirSync(path.join(tmp, "dist"));
+    const para = n => Array.from({ length: n }, (_, i) => `word${i % 7} the [linked](lives:charles-darwin) line`).join(" ");   // four words a reader reads
+    fs.writeFileSync(path.join(tmp, "content/log/2026-11-01-a-published-piece.md"),
+      `---\ntitle: A published piece\ndate: 2026-11-01\ndek: What it argues.\nstatus: published\n---\n${para(260)}\n\n## A heading\n\n- ${para(40)}\n\n## Sources\n\n- ${para(400)}\n`);
+    fs.writeFileSync(path.join(tmp, "content/log/2026-11-02-a-draft.md"),
+      `---\ntitle: A draft that must not print\ndate: 2026-11-02\ndek: Not yet.\nstatus: draft\n---\n${para(90)}\n`);
+    const pieces = publishedLog(tmp), all = loadLog(tmp), pub = pieces[0], draft = all.find(x => !x.published);
+    const want = minutesFor(readText(pub.body));
+    writeLog({ ROOT: tmp, SITE: "https://example.org", pieces, BOOKS: [], ADJACENT: [], LIVES: [], PRINCIPLES: [], hasAbout: false, NEWS: {} });
+    writeContents({ ROOT: tmp, SITE: "https://example.org", BOOKS: [], ADJACENT: [], LIVES: [], LOG: pieces });
+    const piece = fs.readFileSync(path.join(tmp, "dist/log", pub.slug, "index.html"), "utf8");
+    const list = fs.readFileSync(path.join(tmp, "dist/log/index.html"), "utf8");
+    const cont = fs.readFileSync(path.join(tmp, "dist/contents/index.html"), "utf8");
+    // 300 phrases of four words and a heading: 1,202 words read, so 6 minutes; counting the Sources
+    // list's 1,600 as well would make it 13, and the raw Markdown the same
+    res.push({ n: "a Log piece counts its prose, not its Sources list", ok: want === 6 && minutesFor(pub.body) === 13, d: `${want} min (the raw file: ${minutesFor(pub.body)})` });
+    res.push({ n: "a Log piece's page prints its minutes, in mono, under the byline", ok: piece.includes(`<p class="rt" data-mins="${want}">${want} min read</p>`) && /\.rt\{font:var\(--fs-1\)\/1\.4 var\(--mono\)/.test(piece), d: (piece.match(/<p class="rt"[^<]*<\/p>/) || ["no .rt line"])[0] });
+    res.push({ n: "the Log's listing prints the same minutes beside the date", ok: list.includes(`<span data-mins="${want}">${want} min read</span>`), d: (list.match(/<span class="d">[^]*?<\/span><\/span>/) || ["no date line"])[0] });
+    res.push({ n: "the contents page prints the same minutes for the piece", ok: cont.includes(`<span class="m" data-mins="${want}">${want} min</span>`), d: "" });
+    const leaked = [piece, list, cont].some(h => h.includes("must not print")) || fs.existsSync(path.join(tmp, "dist/log", draft.slug));
+    res.push({ n: "a draft prints nowhere: no page, no line in the listing or the contents", ok: draft && !leaked, d: leaked ? "the draft reached a page" : "" });
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  report("Reading times", res);
 }
 
 /* ---------- no page lets the device choose dusk ---------- */
@@ -729,6 +798,38 @@ DOMTokenList.prototype.add=function(...c){if(c.includes("stamp")&&!this.contains
 ${reduce ? `const __mm=matchMedia.bind(window);window.matchMedia=q=>/prefers-reduced-motion: ?reduce/.test(q)?{matches:true,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}:__mm(q);` : ""}
 </script>`;
 
+/* One reading time per Life, in the library. `want` is each Life's minutes as its own page prints
+   them; the shelf, search and the Captain of the day must print the same, in mono, natural case. */
+const MINUTES = want => String.raw`
+<script>
+addEventListener("load", () => setTimeout(() => __run(async (t, wait) => {
+  const want = ${JSON.stringify(want)}, n = Object.keys(want).length;
+  const read = el => el ? [+el.dataset.mins, +(el.textContent.match(/^(\d+) min$/) || [])[1]] : [NaN, NaN];
+  const agree = (id, el) => { const [d, txt] = read(el); return d === want[id] && txt === want[id]; };
+  const cap = captainOfTheDay(), cm = document.querySelector(".front #bridge .captain .sp-n .mins");
+  t("the Captain of the day prints its life's own minutes", cap && agree(cap.id, cm), cap ? cap.id + ": " + (cm ? cm.textContent : "none") + ", its page " + want[cap.id] : "no Captain");
+  go("lives", false); await wait(400);
+  const off = [];
+  for (const s of document.querySelectorAll("#livesShelf .slot")) if (!agree(s.dataset.id, s.querySelector(".meta .mins"))) off.push(s.dataset.id + " " + read(s.querySelector(".meta .mins"))[1] + " vs " + want[s.dataset.id]);
+  const slots = document.querySelectorAll("#livesShelf .slot").length;
+  t("the Lives shelf prints every Life's own minutes (" + slots + " of " + n + ")", slots === n && !off.length, off.slice(0, 4).join(" · "));
+  openSearch(); await wait(60);
+  const soff = [];
+  for (const b of LIVES) {
+    runSearch(b.n); const i = sHits.findIndex(e => e.w === "Lives" && e.t === b.n), btn = document.querySelectorAll("#sresults .sres")[i];
+    if (!btn || !agree(b.id, btn.querySelector(".mins"))) soff.push(b.id + " " + (btn ? read(btn.querySelector(".mins"))[1] : "no hit") + " vs " + want[b.id]);
+  }
+  t("search prints every Life's own minutes on its hit (" + LIVES.length + ")", LIVES.length === n && !soff.length, soff.slice(0, 4).join(" · "));
+  runSearch(PEOPLE[0].name);
+  const person = [...document.querySelectorAll("#sresults .sres")].find(e => e.querySelector(".w").textContent === "The Atlas");
+  t("a hit with nothing to read (an Atlas note) prints no minutes", person && !person.querySelector(".mins"), person ? person.textContent : "no Atlas hit");
+  runSearch(LIVES[0].n);
+  const all = [...document.querySelectorAll(".mins")].filter(e => e.offsetParent), cs = all.map(e => getComputedStyle(e));
+  t("a reading time is set in Plex Mono, in its own case (" + all.length + " shown)", all.length > 2 && cs.every(c => c.fontFamily.includes("Plex") && c.textTransform === "none"), cs.map(c => c.fontFamily.slice(0, 14) + " " + c.textTransform).slice(0, 3).join(" · "));
+  closeSearch();
+}), 600));
+</script>`;
+
 /* `frame` is [width, height]: the page runs in an iframe of exactly that size. Headless Chrome
    will not make a window narrower than 500px, and its window size is not its viewport, so a
    phone is measured the way a phone sees it only from inside a frame. */
@@ -781,6 +882,7 @@ if (!CHROME) {
   // headless Chrome answers (hover:hover) false, so the field would never run: this frame says it has a mouse
   report("The wall has weight", drive(fs.readFileSync(dist("index.html"), "utf8"), WEIGHT, null,
     `<script>var __hm=matchMedia.bind(window);window.matchMedia=function(q){return /^\\(hover: ?hover\\)$/.test(q)?{matches:true,media:q,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){}}:__hm(q)}</script>`));
+  report("One reading time per Life", drive(fs.readFileSync(dist("index.html"), "utf8"), MINUTES(PAGE_MINS), null));
   report("A face becomes its book", drive(fs.readFileSync(dist("index.html"), "utf8"), FACEFLIGHT, null));
   report("A life opens where you are", drive(fs.readFileSync(dist("index.html"), "utf8"), WHERE, null));
   report("A press answers at once", drive(fs.readFileSync(dist("index.html"), "utf8"), PRESS, null));
