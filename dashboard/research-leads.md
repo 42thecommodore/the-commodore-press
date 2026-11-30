@@ -762,3 +762,7 @@ For the new `listen` field. A `press-researcher` sweep used web search only: thi
 **No episode found:** Chanel, Madam C. J. Walker, Honda, Levi Strauss, Watson Sr., Gillette, Tata, Wedgwood, Arkwright, McCormick, Carlson, Harriman, Huntington, Lasker, Kelly Johnson, Hetty Green (an unattributed listing only); in In Our Time, Leonardo, Ashoka, Wang Mang, Diocletian, Churchill, Lincoln, Haber, Semmelweis, Snow, Nightingale, Seacole, Gandhi, Mandela, Tubman, King.
 
 To unblock: add podcasts.apple.com, www.founderspodcast.com, www.bbc.co.uk, lexfridman.com and www.acquired.fm to the environment's allowed domains (settings → Network access).
+
+## 2026-11-30 — the Bookshop.org affiliate link format: confirm before the ID is set
+
+`build/affiliate.mjs` builds a book link as `https://bookshop.org/a/<affiliate id>/<ISBN-13>`. That format was read in **search results only**, quoting the Authors Guild's copy of Bookshop's author brochure (authorsguild.org/app/uploads/2020/03/Bookshop_Author_Brochure.pdf); bookshop.org itself is refused by this network and was not opened. Before `content/affiliate.json` gets an `id`, open Bookshop.org's affiliate help pages (support.bookshop.org, "How do Affiliate Links & Widgets work on Bookshop.org?") and confirm the shape, and whether a search link can carry the ID. No documented search form was found, so a book with no `bio.isbn` keeps its WorldCat link. No Life carries an `isbn` yet: each must be copied from a publisher's page or a library record someone opened.
