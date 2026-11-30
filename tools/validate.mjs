@@ -560,6 +560,24 @@ for (const s of cssRules.filter(r => !r.sel.includes(" ") && /^[a-z]*\.[\w-]+$/.
   }
 }
 
+/* ---------- one reading time ----------
+   An entry's minutes print in up to six places (the reader, its page, the shelf, search, the
+   contents page, the Captain of the day). Until 2026-11-30 the formula sat in build/pages.mjs and
+   the reader borrowed its answer; when the shelf, search and the Log took minutes too, a second
+   `Math.round(words / 200)` anywhere would have let one entry print two numbers. The formula is
+   build/minutes.mjs (minutesFor); everything else prints b.mins or x.mins. npm test holds the
+   printed numbers equal; this stops a second count before it is written. */
+{
+  const walk = d => fs.existsSync(p(d)) ? fs.readdirSync(p(d), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+  const RATE = /Math\.(?:round|ceil|floor)\((?:[^()]|\([^()]*\))*\/\s*(?:1[5-9]\d|2\d\d|3[0-4]\d)\s*\)|WORDS_PER_MINUTE\s*=/;
+  for (const f of ["theme", "templates", "build"].flatMap(walk)) {
+    if (f === path.join("build", "minutes.mjs") || !/\.(m?js|html)$/.test(f)) continue;
+    const src = fs.readFileSync(p(f), "utf8"), m = src.match(RATE);
+    if (m) err(f, `counts reading time itself (\`${m[0].slice(0, 48)}\`) — use minutesFor() from build/minutes.mjs, or print the entry's b.mins, so one entry never shows two numbers`);
+  }
+}
+
 /* ---------- the type rule is kept, not merely stated ----------
    theme/press.css opens with the house's type rule: Garamond for everything read or pressed,
    Plex Mono for data only and never as tracked capitals; square corners, no pills. It was

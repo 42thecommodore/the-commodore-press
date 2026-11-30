@@ -215,7 +215,7 @@ That makes `content/log/<today>-the-question-goes-with-the-number.md`. Open it a
 
 Below that it is plain writing. A blank line between paragraphs. `[Forty-Two](press:forty-two)` links to that entry. A line starting `>` is a quotation, and only if you have the words in front of you. Any number needs a line under `## Sources` saying where you read it; the check will not let a published piece through without one.
 
-Once published it appears at `/log/`, in the library's menu, in search, and in `feed.xml` in full. The Log link shows up in the library only once there is a published piece. Ask Claude for `/press-log` to draft with you.
+Once published it appears at `/log/`, in the library's menu, in search, and in `feed.xml` in full. The Log link shows up in the library only once there is a published piece. Its reading time ("6 min read") is counted for you from the prose, not counting the `## Sources` list, and prints on the piece, in the Log's list, on the contents page and in search; a draft shows it nowhere. You never type a number of minutes anywhere on the site: the Lives get theirs the same way, from the one count in `build/minutes.mjs`. Ask Claude for `/press-log` to draft with you.
 
 ### 10. Turn on the newsletter
 

@@ -16,6 +16,7 @@ import { iconLinks, fillMark } from "./mark.mjs";
 import { fontFaces, fontPreload } from "./fonts.mjs";
 import { motifSVG } from "./motif.mjs";
 import { LABEL_CSS } from "./label.mjs";
+import { minutesFor } from "./minutes.mjs";
 
 /* When an entry's file last changed, and when it first appeared, from git. The sitemap and
    each page's JSON-LD say when a page was modified (dateModified) and published
@@ -285,13 +286,14 @@ const END_LINE = "The link opens its own page: the whole entry, with its sources
    holds goes dead and no correction printed on one disappears; each says plainly that it is no
    longer part of the library. The colophon (templates/shell.html) says the same. */
 const RETIRED_LINE = "The Press was retired from the library on 14 October 2026. This title stays at its address, with its sources, its disputes and any corrections, for anyone who holds the link. Nothing in it was withdrawn as wrong.";
-/* Reading time. The one count: build/build.mjs stores it on each card as b.mins for the
-   library's reader, so the reader and the entry page always print the same minutes. */
-function wordsOf(b) {
-  return strip([...(b.copy || []), b.lede, b.contested, b.changed, ...(b.timeline || []).map(t => t.t),
-    ...(b.figures || []).map(f => f.d), ...(b.reading || []).map(r => r.why), b.bio && b.bio.why].filter(Boolean).join(" ")).split(/\s+/).length;
-}
-export const minsOf = b => Math.max(2, Math.round(wordsOf(b) / 210));
+/* Reading time. The one formula is build/minutes.mjs; build/build.mjs stores its answer on each
+   card as b.mins for the library's reader, shelf, search and Captain of the day, so they, this
+   page and the contents page always print the same minutes. This says only which of an
+   entry's words a reader reads. */
+const textOf = b => strip([...(b.copy || []), b.lede, b.contested, b.changed, ...(b.timeline || []).map(t => t.t),
+  ...(b.figures || []).map(f => f.d), ...(b.reading || []).map(r => r.why), b.bio && b.bio.why].filter(Boolean).join(" "));
+const wordsOf = b => textOf(b).split(/\s+/).length;
+export const minsOf = b => minutesFor(textOf(b));
 /* Read next: the first entry this one reads across to, else the next on the shelf — the
    same choice as readNextHTML() in theme/press.js. */
 function readNext(b, next, kind, byRef, known) {
@@ -601,6 +603,8 @@ const LOG_CSS = `.body blockquote{margin:24px 0;padding-left:18px;border-left:2p
 .body .list{list-style:none;padding:0;margin:0}.list li{padding:22px 0;border-bottom:1px solid var(--rule)}
 .list a{text-decoration:none}.list .d{font:var(--fs-0) var(--mono);color:var(--ink-soft)}
 .list .t{display:block;font-size:var(--fs-6);line-height:1.2;margin:6px 0}.list .k{color:var(--ink-soft);font-size:var(--fs-4)}
+.rt{font:var(--fs-1)/1.4 var(--mono);margin:12px 0 0;font-variant-numeric:tabular-nums}
+.list .k .m{font:var(--fs-1) var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
 `;
 
 export function writeLog({ ROOT, SITE, pieces, BOOKS, ADJACENT, LIVES, PRINCIPLES, hasAbout, NEWS }) {
@@ -663,6 +667,7 @@ ${FONTS(SITE, "../../")}
   <h1>${inline(x.meta.title)}</h1>
   <p class="sub">${inline(x.meta.dek)}</p>
   <div class="byline lbl">Signed · ${editor(root)}, editor</div>
+  <p class="rt" data-mins="${x.mins}">${x.mins} min read</p>
 </div></header>
 <main class="body">
 ${html}
@@ -710,7 +715,7 @@ ${FONTS(SITE, "../")}
   <p class="sub">Arguments with the library and the people in it, by ${editor("../")}. Sourced like everything else.</p>
 </div></header>
 <main class="body">
-<ul class="list">${pieces.map(x => `<li><a href="${x.slug}/"><span class="d">${longDate(x.meta.date)}</span><span class="t">${inline(x.meta.title)}</span><span class="k">${inline(x.meta.dek)}</span></a></li>`).join("")}</ul>
+<ul class="list">${pieces.map(x => `<li><a href="${x.slug}/"><span class="d">${longDate(x.meta.date)} · <span data-mins="${x.mins}">${x.mins} min read</span></span><span class="t">${inline(x.meta.title)}</span><span class="k">${inline(x.meta.dek)}</span></a></li>`).join("")}</ul>
 ${subscribe("../")}
 </main>
 <footer>The Commodore Press · <a href="../#colophon">colophon &amp; corrections</a> · <a href="../updates.xml">follow by RSS</a> · ${DUSK_SWITCH}</footer>
@@ -758,7 +763,8 @@ ${pieces.map(p => {
 export function writeContents({ ROOT, SITE, BOOKS, ADJACENT, LIVES, LOG }) {
   const out = path.join(ROOT, "dist/contents");
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
-  const item = (href, t, s) => `<li><a href="${href}"><span class="t">${t}</span><span class="k">${s}</span></a></li>`;
+  // m: the entry's reading time, the same number its own page prints (build/minutes.mjs)
+  const item = (href, t, s, m) => `<li><a href="${href}"><span class="t">${t}</span><span class="k">${s}${m ? ` · <span class="m" data-mins="${m}">${m} min</span>` : ""}</span></a></li>`;
   const url = `${SITE}/contents/`;
   const desc = `Every life in the Commodore Press — ${LIVES.length} people, each sourced and argued in the open — and the ${BOOKS.length + ADJACENT.length} retired titles of the Press.`;
   // the contents as a list a search engine can read without following every link
@@ -798,8 +804,8 @@ ${FONTS(SITE, "../")}
 <header class="band"><div class="in"><div class="kick lbl">Contents</div><h1>Everything on the shelves</h1>
 <p class="sub">${LIVES.length} lives, and the retired titles of the Press. Every figure carries its source.</p></div></header>
 <main class="body">
-<h2 class="lbl" id="lives">Lives · people</h2><ul class="list">${LIVES.map(l => item(`../l/${l.id}/`, l.n, `№ ${l.no} · ${l.field} · ${l.years}`)).join("")}</ul>
-${LOG.length ? `<h2 class="lbl">The Log · the editor's column</h2><ul class="list">${LOG.map(x => item(`../log/${x.slug}/`, inline(x.meta.title), inline(x.meta.dek))).join("")}</ul>` : ""}
+<h2 class="lbl" id="lives">Lives · people</h2><ul class="list">${LIVES.map(l => item(`../l/${l.id}/`, l.n, `№ ${l.no} · ${l.field} · ${l.years}`, minsOf(l))).join("")}</ul>
+${LOG.length ? `<h2 class="lbl">The Log · the editor's column</h2><ul class="list">${LOG.map(x => item(`../log/${x.slug}/`, inline(x.meta.title), inline(x.meta.dek), x.mins)).join("")}</ul>` : ""}
 <h2 class="lbl" id="press">The Press · retired</h2><p>The Press was retired from the library on 14 October 2026. Its titles stay at their addresses, with their sources, their disputes and any corrections, for anyone who holds a link. Nothing in them was withdrawn as wrong.</p><ul class="list">${BOOKS.concat(ADJACENT).map(b => item(`../t/${b.id}/`, b.title, inline(strip(b.claim || b.sub || "")))).join("")}</ul>
 </main>
 <footer>The Commodore Press · <a href="../#colophon">colophon &amp; corrections</a> · <a href="../updates.xml">follow by RSS</a> · ${DUSK_SWITCH}</footer>

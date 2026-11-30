@@ -120,7 +120,7 @@ const DATA = safe([
   K("ECHOES", ECHOES),
   K("CORRECTIONS", CORRECTIONS),
   K("CAPTAINS", CAPTAINS),
-  K("LOG", LOG.map(x => ({ slug: x.slug, title: x.meta.title, date: x.meta.date, dek: x.meta.dek }))),
+  K("LOG", LOG.map(x => ({ slug: x.slug, title: x.meta.title, date: x.meta.date, dek: x.meta.dek, mins: x.mins }))),
 ].join("\n"));
 
 /* Counts in running prose are spelled out, British style ("one hundred and twenty-one", as the

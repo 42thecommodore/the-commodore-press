@@ -33,6 +33,12 @@ function lifeBook(b){
       <div class="cfoot">Commodore Press</div>
     </div></div>`;
 }
+/* An entry's reading time, wherever the library prints it beside the entry: the shelf, search,
+   the Captain of the day, the Log band. The number is b.mins, counted once at build by
+   build/minutes.mjs, the count the reader and the entry page print; nothing here counts again.
+   Data, so Plex Mono in its own case ("12 min"). tools/test-reading.mjs holds every Life's
+   minutes on the shelf, in search and on the Captain to its own page's. */
+const minsHTML=b=>b&&b.mins?`<span class="mins" data-mins="${b.mins}">${b.mins} min</span>`:"";
 
 /* ---------- nav / router ---------- */
 function renderNav(){
@@ -165,7 +171,7 @@ function captainOfTheDay(){
 }
 function captainHTML(b){
   return `<article class="captain" aria-labelledby="capN">
-    <div class="sp-top"><span class="lbl q">Captain of the day</span><span class="sp-n">${b.years}</span></div>
+    <div class="sp-top"><span class="lbl q">Captain of the day</span><span class="sp-n">${b.years} · ${minsHTML(b)}</span></div>
     <a class="cap-plate lit" ${entryAttrs("life",b.id)} aria-label="Read the life of ${b.n}">${plateOrMark(b,"cap-img")}</a>
     <div class="cap-main"><h2 id="capN">${b.n}</h2><div class="sp-sub">${b.field}</div><p class="cap-ld">${b.lede}</p></div>
     <div class="cap-side">${b.keep?`<figure class="cap-keep"><p>${b.keep}</p><figcaption class="cap-by">— ${Reading.credit(b.n)}</figcaption></figure>`:""}<a class="sp-go" ${entryAttrs("life",b.id)}>Read the life →</a>
@@ -246,7 +252,7 @@ function renderFront(){
   document.getElementById("bands").innerHTML=
    (LOG.length?`<section class="band logband" aria-labelledby="bLog"><div class="wrap">
       <div class="lbl">The Log · signed and dated</div>
-      <a class="logpiece" href="log/${LOG[0].slug}/"><span class="dt">${LOG[0].date}</span><h2 id="bLog">${LOG[0].title}</h2><p>${LOG[0].dek}</p><span class="band-go">Read it →</span></a>
+      <a class="logpiece" href="log/${LOG[0].slug}/"><span class="lp-dt"><span class="dt">${LOG[0].date}</span> · ${minsHTML(LOG[0])}</span><h2 id="bLog">${LOG[0].title}</h2><p>${LOG[0].dek}</p><span class="band-go">Read it →</span></a>
     </div></section>`:"")+
    `<section class="band colo" aria-labelledby="bColo"><div class="wrap">
       <div class="colo-l"><figure class="seal">{{MARK size=56 sw=0.9 pn aria}}<figcaption>The press mark: a commodore’s broad pennant, over water.</figcaption></figure>
@@ -283,7 +289,7 @@ function renderLivesShelf(anim){
   if(anim&&!reduce)shelf.querySelectorAll(".slot").forEach(s=>prev.set(s.dataset.id,s.getBoundingClientRect()));
   const list=LIVES.filter(b=>livesFilter==="all"||b.group===livesFilter);
   shelf.innerHTML=list.map((b,i)=>`<a class="slot" data-id="${b.id}" style="--i:${i}" ${entryAttrs("lives",b.id)} aria-label="Open ${b.n}">
-      ${lifeBook(b)}<div class="meta"><h3>${b.n}</h3><p>№ ${b.no} · ${b.years}</p></div></a>`).join("");
+      ${lifeBook(b)}<div class="meta"><h3>${b.n}</h3><p>№ ${b.no} · ${b.years}<span class="sep"> · </span>${minsHTML(b)}</p></div></a>`).join("");
   if(prev.size)slideFrom(shelf,prev);
   document.getElementById("livesCount").textContent=list.length+(list.length===1?" life":" lives");
   markRead();
@@ -846,10 +852,12 @@ let SIX=null;
 const fold=s=>String(s).toLowerCase().replace(/[\u2018\u2019\u201B\u2032]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"');
 function buildIndex(){
   SIX=[];
-  const push=(w,t,s,hay,act)=>SIX.push({w,t,s,hay:fold(t+" "+s+" "+hay),act});
-  LIVES.forEach(b=>push("Lives",b.n,"№ "+b.no+" · "+b.field+" · "+b.years,[b.lede,(b.copy||[]).join(" "),b.bio?b.bio.t+" "+b.bio.a:"",b.keep||""].join(" "),()=>{go("lives");setTimeout(()=>openReader("lives",b.id),320)}));
+  // m: what the hit takes to read, for the entries a reader reads (a Life, a Log piece); the Atlas's
+  // people and lessons are notes on the chart, not reading, and carry none
+  const push=(w,t,s,hay,act,m)=>SIX.push({w,t,s,hay:fold(t+" "+s+" "+hay),act,m:minsHTML(m)});
+  LIVES.forEach(b=>push("Lives",b.n,"№ "+b.no+" · "+b.field+" · "+b.years,[b.lede,(b.copy||[]).join(" "),b.bio?b.bio.t+" "+b.bio.a:"",b.keep||""].join(" "),()=>{go("lives");setTimeout(()=>openReader("lives",b.id),320)},b));
   PEOPLE.forEach(p=>push("The Atlas",p.name,p.role||"",[p.take,(p.kept||[]).map(k=>typeof k==="string"?k:k.k).join(" ")].join(" "),()=>{go("atlas");setTimeout(()=>openDrawer(p),340)}));
-  LOG.forEach(x=>push("The Log",x.title,x.date+" · "+x.dek,"",()=>{location.href="log/"+x.slug+"/"}));
+  LOG.forEach(x=>push("The Log",x.title,x.date+" · "+x.dek,"",()=>{location.href="log/"+x.slug+"/"},x));
   PRINCIPLES.forEach(pr=>push("The Atlas",pr.name,"lesson — "+pr.gloss,pr.members.map(m=>m.name).join(" "),()=>{go("atlas");setTimeout(()=>lightConst(pr.id),340)}));
 }
 let sHits=[];
@@ -878,7 +886,7 @@ function runSearch(q){
   sHits=SIX.filter(e=>terms.every(t=>e.hay.includes(t)));
   const exact=sHits.filter(e=>fold(e.t).includes(q));
   sHits=[...exact,...sHits.filter(e=>!exact.includes(e))].slice(0,24);
-  box.innerHTML=sHits.length?sHits.map((e,i)=>`<button class="sres${i===0?" sel":""}" onclick="pickResult(${i})"><span class="w lbl">${e.w}</span><b>${e.t}</b><span>${e.s}</span></button>`).join("")
+  box.innerHTML=sHits.length?sHits.map((e,i)=>`<button class="sres${i===0?" sel":""}" onclick="pickResult(${i})"><span class="w lbl">${e.w}</span><b>${e.t}</b><span>${e.s}</span>${e.m}</button>`).join("")
     :`<div class="snone">Nothing in the library matches &ldquo;${q.replace(/[<>&]/g,"")}&rdquo;.</div>`;
 }
 function pickResult(i){const e=sHits[i];if(!e)return;closeSearch();e.act()}

@@ -252,6 +252,15 @@
   .meta h3::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
   .slot:hover .meta h3::after{transform:none;transform-origin:left}
   .meta p{margin:4px 0 0;font-size:var(--fs-2);color:var(--ink-soft)}
+  /* An entry's reading time (minsHTML, press.js): data, so Plex Mono in its own case, a step
+     under the Garamond beside it so the two sit on one line at the same weight. Its colour is
+     the line's own. The number is counted once, at build (build/minutes.mjs). */
+  .mins{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .meta .mins{font-size:var(--fs-1)}
+  /* a shelf of 144px books has no room for the number, years and minutes on one line: 153 of 166
+     broke wherever they ran out, some after the dot. The minutes take the second line, every one,
+     and "Read ✓" follows them there. */
+  @media (max-width:860px){.meta .sep{display:none}.meta .mins::before{content:"\A";white-space:pre}}
   .slot.read .meta p::after{content:" · Read ✓"}
   /* A LIFE FINISHED IS STAMPED (stampHome, press.js). Closing a life finished in this open, once its
      book is home: the book, or the face it flew back to, is pressed once, gives and springs back,
@@ -449,6 +458,7 @@
   body.night .sres .w{color:var(--parchment-dim)}
   .sres b{font-weight:500;font-size:var(--fs-3)}
   .sres span{font-size:var(--fs-1);color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sres .mins{flex:none;margin-left:auto;font-size:var(--fs-0);overflow:visible}   /* the line's end: the subtitle gives way first */
   .snone{padding:18px 14px;font-style:italic;color:var(--ink-soft)}
   footer{border-top:1px solid var(--rule);margin-top:64px;padding:40px 0 70px}
   body.night footer{border-top-color:var(--line)}
@@ -612,6 +622,7 @@
   .logband .wrap{padding-top:28px;border-top:1px solid currentColor}
   .logpiece{display:grid;gap:8px;margin-top:14px;text-decoration:none;max-width:760px}
   .logpiece .dt{font-family:var(--mono);font-size:var(--fs-0);color:var(--oxblood)}
+  .logpiece .lp-dt{font-family:var(--mono);font-size:var(--fs-0);color:var(--ink-soft)}
   .logpiece h2{margin:0;font-size:var(--fs-8);line-height:1.05;font-weight:500;font-style:italic}
   .logpiece p{margin:0;font-size:var(--fs-4);line-height:1.5;color:var(--ink-mid)}
   .logpiece:hover h2{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}

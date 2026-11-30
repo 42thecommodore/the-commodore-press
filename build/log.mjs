@@ -20,6 +20,14 @@
    link checker and the proofreader, so they can never disagree about what a piece is. */
 import fs from "node:fs";
 import path from "node:path";
+import { minutesFor } from "./minutes.mjs";
+
+/* The words of a piece a reader reads, for its reading time: the prose, without the Markdown
+   (a link's address, a heading's #, a list's dash) and without the Sources list, which is
+   source lines, the way an entry's source lines are not counted in its minutes either. */
+export const readText = body => body.split(/^##\s+Sources\s*$/im)[0]
+  .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/<[^>]*>/g, " ")
+  .split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).join(" ");
 
 export const LOG_DIR = "content/log";
 
@@ -39,9 +47,10 @@ export function loadLog(ROOT) {
       meta[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, "");
     }
     const fm = f.match(/^(\d{4}-\d{2}-\d{2})-(.+)\.md$/);
+    const body = m ? m[2].trim() : raw;
     return {
-      file, meta, problems,
-      body: m ? m[2].trim() : raw,
+      file, meta, problems, body,
+      mins: minutesFor(readText(body)),   // printed only where the piece is: published pieces only
       slug: fm ? fm[2] : f.replace(/\.md$/, ""),
       fileDate: fm ? fm[1] : null,
       across: (meta.across || "").split(",").map(s => s.trim()).filter(Boolean),
