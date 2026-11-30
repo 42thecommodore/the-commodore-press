@@ -266,7 +266,7 @@ function body(kind, b, known, plateFile, CORR = [], share = "") {
   if (b.contested) sec("s-contested", "Where it is contested", `<p>${b.contested}</p>`, "callout");
   if (b.corrected && b.corrected.length) sec("s-corrected", "Corrected", `<p class="why">Corrections are appended, never patched. What was wrong, and what is true now:</p>` + b.corrected.map(k => [k, CORR[k - 1]]).filter(x => x[1]).map(([k, c]) => `<details class="corrd" id="c-${k}"><summary><b>№ ${k}</b> · ${c.d} · ${c.t}</summary><p>${c.b}</p></details>`).join(""), "callout corr");
   if (b.changed) sec("s-changed", "What I changed my mind about", `<p>${b.changed}</p>`, "note");
-  if (b.bio) sec("s-bio", b.bio.u ? "Where to start" : "The definitive biography", `<div class="row"><b><a href="${b.bio.u || `https://search.worldcat.org/search?q=${encodeURIComponent(strip(b.bio.t) + " " + b.bio.a)}`}" rel="noopener">${b.bio.t}</a></b><span>${b.bio.a} · ${b.bio.y}</span></div><p class="why">${b.bio.why}</p>`);
+  if (b.bio) sec("s-bio", b.bio.u ? "Where to start" : "The definitive biography", `<div class="row"><b><a href="${b.bio.u || `https://search.worldcat.org/search?q=${encodeURIComponent(strip(b.bio.t) + " " + b.bio.a)}`}" rel="noopener">${b.bio.t}</a></b><span>${b.bio.a}${b.bio.y ? ` · ${b.bio.y}` : ""}</span></div><p class="why">${b.bio.why}</p>`);
   if (b.reading) sec("s-reading", "Go to the source", b.reading.map(r => `<div class="row"><b><a href="${r.u}" rel="noopener">${r.t}</a></b><span>${r.a}</span>${r.why ? `<div class="why">${r.why}</div>` : ""}</div>`).join(""));
   if (b.across && b.across.length) sec("s-across", "Reads across to", b.across.map(a => `<p><a href="${hrefFor(a.to, known)}">${a.label}</a> ${a.txt}</p>`).join(""));
   return { html: S.join("\n"), toc };
