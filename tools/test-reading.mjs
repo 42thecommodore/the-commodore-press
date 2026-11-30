@@ -88,6 +88,22 @@ if (!fs.existsSync(dist("index.html"))) { console.error("\n  No dist/ — run `n
   t("a Share button in every top bar", bad.share);
   t("exactly one end-of-entry block", bad.end);
   t("every Read next link opens a page that exists", bad.next);
+  /* Listen: every episode a Life lists is printed, linked, on its page and in the library's
+     reader — a field the build forgot to carry would drop the episodes without a word */
+  const LD = path.join(ROOT, "content/lives"), lib = fs.readdirSync(dist()).find(f => /^library\.[0-9a-f]+\.js$/.test(f));
+  const libText = lib ? fs.readFileSync(dist(lib), "utf8") : "", lost = [];
+  let nListen = 0;
+  for (const f of fs.readdirSync(LD).filter(f => f.endsWith(".json"))) {
+    const L = JSON.parse(fs.readFileSync(path.join(LD, f), "utf8"));
+    if (!L.listen) continue;
+    nListen++;
+    const sec = (fs.readFileSync(dist("l", L.id, "index.html"), "utf8").match(/<section class="s[^"]*" id="s-listen">[^]*?<\/section>/) || [""])[0];
+    for (const e of L.listen) {
+      if (!sec.includes(`href="${e.u}"`)) lost.push(`${L.id} page: ${e.u}`);
+      if (!libText.includes(JSON.stringify(e.u))) lost.push(`${L.id} reader: ${e.u}`);
+    }
+  }
+  res.push({ n: `every Listen episode is linked on its page and in the reader (${nListen} lives)`, ok: !lost.length, d: lost.slice(0, 5).join(", ") });
   report("Entry pages", res);
 }
 

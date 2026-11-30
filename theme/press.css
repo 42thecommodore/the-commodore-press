@@ -368,6 +368,10 @@
   .reading .t{font-size:var(--fs-4)}
   .reading a:hover .t{text-decoration:underline;text-underline-offset:3px}
   .reading .a{font-family:var(--mono);font-size:var(--fs-0);opacity:.85;white-space:nowrap}
+  /* Listen: the show is a name, not data, so only the number and date stay mono; the show line sits
+     under the title, as every reading row does on a phone, so a long show name never squeezes it */
+  .reading .a .sh{font-family:var(--serif);font-size:var(--fs-2)}
+  .reading.listen .row{flex-direction:column;gap:3px}.reading.listen .a{white-space:normal}.reading .a .ld{white-space:nowrap}
   .reading .why{font-size:var(--fs-3);opacity:.82;margin-top:4px;line-height:1.5;max-width:52ch}
   .across{max-width:62ch;border-top:1px solid currentColor;padding-top:14px;font-size:var(--fs-3);line-height:1.6;opacity:.9}
   .across a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}

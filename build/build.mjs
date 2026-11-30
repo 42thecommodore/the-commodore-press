@@ -79,11 +79,11 @@ const K = (name, val) => `const ${name} = ${JSON.stringify(val)};`;
 
 /* The front door carries what the shelves show — title, livery, lede, keep, the across
    links the Atlas draws from — and not the body of every entry. The bodies (about 210 KB,
-   the essay, timeline, figures, numbers, dispute, second thoughts, book, reading list) ship
+   the essay, timeline, figures, numbers, dispute, second thoughts, book, reading list, episodes) ship
    beside it as dist/library.js and are fetched when a reader first reaches for a book or
    for search. A script file, not JSON, so it loads from file:// as well (the tests do).
    Reading time is counted here, over the whole entry, by the same minsOf the entry pages use. */
-const BODY = ["copy", "reading", "timeline", "facts", "figures", "contested", "changed", "bio"];
+const BODY = ["copy", "reading", "timeline", "facts", "figures", "contested", "changed", "bio", "listen"];
 const split = list => {
   const cards = [], bodies = {};
   for (const b of list) {

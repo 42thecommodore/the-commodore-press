@@ -64,6 +64,7 @@ The files use one-letter names to stay compact. Hover any of them in the editor;
 | `timeline` | `y` · `t` | **year** · **text** |
 | `reading` | `t` · `a` · `u` · `why` | **title** · **author** · **url** · why this one |
 | `bio` (lives) | `t` · `a` · `y` · `why` · `u` | **title** · **author** · **year** · why this one · a **link**, only when the place to start is not a book (an article, an exhibition) |
+| `listen` (lives) | `show` · `ep` · `n` · `d` · `u` · `why` | the **show** · the **episode**'s own title · its **number**, if the show numbers them · the **date** published · the episode's own page · what it adds |
 | `across` | `to` · `label` · `txt` | where it points · its name · the dash-led note |
 | a life | `n` | the person's **name** |
 | atlas `people` | `take` · `kept` · `p` | your reading of them · lines kept from them · principle ids |
@@ -126,6 +127,18 @@ is quick; `npm run links -- --all` re-checks everything from scratch.
 
 Run it every month or two. Link rot is silent: the page looks perfect and the reading
 list points at nothing. Eight of them had accumulated by September 2026.
+
+#### A podcast episode about a life
+
+A Life can carry a **Listen** list: episodes about that person, printed under "Listen" on the entry and in the library's reader. Add a `listen` list to the life's file, one line per episode:
+
+```json
+"listen": [
+  { "show": "In Our Time", "ep": "The episode's own title, as the show prints it", "n": "112", "d": "2024-05-02", "u": "https://…the episode's own page…", "why": "One line on what it adds that the entry does not." }
+]
+```
+
+`show`, `ep` and `u` are required; `n` only if the show numbers its episodes, `d` as YYYY-MM-DD, `why` optional. The link is the episode's own page, not the show's home page or a search, and someone must have opened it and found it is about this person by name; an episode nobody has checked goes in `dashboard/research-leads.md` instead. `why` is the house's line, not the show's blurb: quote the show only word for word, from what you saw. The check refuses an http link, a date in any other shape, a line with no show, title or link, and the same episode twice; `npm run links` visits every one.
 
 ### 4. Link two entries together
 
