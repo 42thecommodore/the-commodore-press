@@ -38,7 +38,8 @@ const docs = [
   one("content/plate-licences.json"),
 ].filter(Boolean);
 
-/* where each link lives, so a failure names the entry and the field */
+/* where each link lives, so a failure names the entry and the field. Every `u` is visited,
+   whatever list it sits in: a Life's reading, its bio and its `listen` episodes alike. */
 const found = new Map();                       // url -> [ "file at path", ... ]
 const walk = (node, file, at = "") => {
   if (node == null) return;

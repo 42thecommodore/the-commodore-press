@@ -506,6 +506,8 @@ function acrossHTML(b){
   return `<section class="sec" id="s-across"><h4>Reads across to</h4>`+
     b.across.map(a=>`<div class="across"><a onclick="goTo('${a.to}')">${a.label}</a> ${a.txt}</div>`).join("")+`</section>`;
 }
+const MONTHS_LONG=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function longDate(d){const [y,m,day]=d.split("-").map(Number);return `${day} ${MONTHS_LONG[m-1]} ${y}`}
 function readerHTML(kind,b){
   // only Lives open in the library now; a retired title is read on its own page (t/<id>/)
   const uni = LIVES, idx = uni.findIndex(x=>x.id===b.id);
@@ -519,6 +521,8 @@ function readerHTML(kind,b){
   if(b.figures){S.push(`<section class="sec" id="s-figures"><h4>Who did the work</h4><div class="figs">${b.figures.map(f=>`<div><b>${f.n}</b><span>${f.d}</span></div>`).join("")}</div></section>`);toc.push(["s-figures","Figures"])}
   if(b.facts){S.push(`<section class="sec" id="s-numbers"><h4>By the numbers</h4><div class="facts">${b.facts.map(f=>`<div><b>${f.b}</b><span>${f.s}</span></div>`).join("")}</div></section>`);toc.push(["s-numbers","Numbers"])}
   if(b.bio){S.push(`<section class="sec" id="s-bio"><h4>${b.bio.u?"Where to start":"The definitive biography"}</h4><div class="biobox"><div class="t">${b.bio.t}</div><div class="a">${b.bio.a}${b.bio.y?` · ${b.bio.y}`:""}</div><div class="w">${b.bio.why}</div>${b.bio.u?`<a class="bookfind" href="${b.bio.u}" target="_blank" rel="noopener">Read it ↗</a>`:`<a class="bookfind" href="https://search.worldcat.org/search?q=${encodeURIComponent(b.bio.t.replace(/<[^>]*>/g,"")+" "+b.bio.a)}" target="_blank" rel="noopener">Find the book — WorldCat ↗</a>`}</div></section>`);toc.push(["s-bio","The book"])}
+  // Listen: the episode's title is the link, in Garamond; the show is a name; number and date are data
+  if(b.listen&&b.listen.length){S.push(`<section class="sec" id="s-listen"><h4>Listen</h4><ul class="reading listen">${b.listen.map(e=>{const m=[e.n&&`№ ${e.n}`,e.d&&longDate(e.d)].filter(Boolean).join(" · ");return `<li><a href="${e.u}" target="_blank" rel="noopener"><div class="row"><span class="t">${e.ep}</span><span class="a"><span class="sh">${e.show}</span>${m?`<span class="ld"> · ${m}</span>`:""} ↗</span></div>${e.why?`<div class="why">${e.why}</div>`:""}</a></li>`}).join("")}</ul></section>`);toc.push(["s-listen","Listen"])}
   if(b.corrected&&b.corrected.length){S.push(`<section class="sec" id="s-corrected"><h4>Corrected</h4><div class="corrbox">${b.corrected.map(n=>{const c=CORRECTIONS[n-1];return c?`<div><b>№ ${n} · ${c.d} · ${c.t}</b><span>${c.b}</span></div>`:""}).join("")}</div></section>`);toc.push(["s-corrected","Corrected"])}
   if(b.contested){S.push(`<section class="sec" id="s-contested"><h4>Where it is contested</h4><div class="quoteblock">${b.contested}</div></section>`);toc.push(["s-contested","Contested"])}
   if(b.changed){S.push(`<section class="sec" id="s-changed"><h4>What I changed my mind about</h4><div class="quoteblock">${b.changed}</div></section>`);toc.push(["s-changed","Second thoughts"])}

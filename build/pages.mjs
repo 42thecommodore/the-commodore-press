@@ -146,6 +146,7 @@ h1{font-weight:500;font-size:clamp(38px,7vw,58px);line-height:1.05;margin:14px 0
 h2{margin:44px 0 14px;padding-top:14px;border-top:1px solid var(--rule)}
 .row{margin:0 0 14px}.row b{display:block;font-weight:600}
 .row span,.why{color:var(--ink-soft);font-size:var(--fs-4)}
+.row .ld{font:var(--fs-1) var(--mono);white-space:nowrap}
 .fact b{font:500 var(--fs-6)/1.2 var(--serif);font-variant-numeric:lining-nums}
 .keep{font-size:var(--fs-6);line-height:1.35;font-style:italic}
 ol.tl{padding-left:0;list-style:none}ol.tl li{margin:0 0 10px}ol.tl .y{font:var(--fs-1) var(--mono);color:var(--ink-soft);margin-right:12px}
@@ -267,6 +268,9 @@ function body(kind, b, known, plateFile, CORR = [], share = "") {
   if (b.corrected && b.corrected.length) sec("s-corrected", "Corrected", `<p class="why">Corrections are appended, never patched. What was wrong, and what is true now:</p>` + b.corrected.map(k => [k, CORR[k - 1]]).filter(x => x[1]).map(([k, c]) => `<details class="corrd" id="c-${k}"><summary><b>№ ${k}</b> · ${c.d} · ${c.t}</summary><p>${c.b}</p></details>`).join(""), "callout corr");
   if (b.changed) sec("s-changed", "What I changed my mind about", `<p>${b.changed}</p>`, "note");
   if (b.bio) sec("s-bio", b.bio.u ? "Where to start" : "The definitive biography", `<div class="row"><b><a href="${b.bio.u || `https://search.worldcat.org/search?q=${encodeURIComponent(strip(b.bio.t) + " " + b.bio.a)}`}" rel="noopener">${b.bio.t}</a></b><span>${b.bio.a}${b.bio.y ? ` · ${b.bio.y}` : ""}</span></div><p class="why">${b.bio.why}</p>`);
+  /* Listen: podcast episodes about the person. The title is the link, in Garamond like any
+     title a reader presses; the number and date are data, in mono; the show is a name. */
+  if (b.listen && b.listen.length) sec("s-listen", "Listen", b.listen.map(e => `<div class="row"><b><a href="${e.u}" rel="noopener">${e.ep}</a></b><span>${e.show}${e.n || e.d ? ` · <span class="ld">${[e.n && `№ ${e.n}`, e.d && longDateF(e.d)].filter(Boolean).join(" · ")}</span>` : ""}</span>${e.why ? `<div class="why">${e.why}</div>` : ""}</div>`).join(""));
   if (b.reading) sec("s-reading", "Go to the source", b.reading.map(r => `<div class="row"><b><a href="${r.u}" rel="noopener">${r.t}</a></b><span>${r.a}</span>${r.why ? `<div class="why">${r.why}</div>` : ""}</div>`).join(""));
   if (b.across && b.across.length) sec("s-across", "Reads across to", b.across.map(a => `<p><a href="${hrefFor(a.to, known)}">${a.label}</a> ${a.txt}</p>`).join(""));
   return { html: S.join("\n"), toc };

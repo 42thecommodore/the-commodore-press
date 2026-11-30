@@ -258,6 +258,35 @@ for (const { file, data } of books) {
   (data.timeline || []).forEach((t, i) => { if (!t.y || !t.t) err(file, `timeline[${i}] needs \`y\` and \`t\``); });
 }
 
+/* ---------- a Life's "Listen" list: episodes, each one opened ----------
+   Luca asked for podcasts on Lives (November 2026). An episode line is a citation like any
+   other: a link to the episode's own page, which someone played and found to name this person.
+   The shape is held here so a half-pasted line — no link, a date in the show's own format, the
+   same episode twice — cannot print. http is an error here, not a warning: these are new links,
+   and an http episode page is almost always a copy of an https one. */
+for (const { file, data } of lives) {
+  if (data.listen == null) continue;
+  if (!Array.isArray(data.listen) || !data.listen.length) { err(file, "`listen` is empty — list at least one episode, or remove the field"); continue; }
+  const seenU = new Map();
+  data.listen.forEach((e, i) => {
+    const at = `listen[${i}]`;
+    if (!e || typeof e !== "object") return err(file, `${at} must be an object: { "show", "ep", "u" }`);
+    ["show", "ep", "u"].forEach(k => { if (typeof e[k] !== "string" || !e[k].trim()) err(file, `${at} needs \`${k}\` — ${{ show: "the show's name", ep: "the episode's own title, as the show prints it", u: "the episode's own page" }[k]}`); });
+    if (typeof e.u === "string" && e.u) {
+      if (!e.u.startsWith("https://") && !httpOK[e.u]) err(file, `${at}.u is not https: ${e.u.slice(0, 60)} — use the https page, or record why in content/http-allowlist.json`);
+      if (seenU.has(e.u)) err(file, `${at}.u is the same episode as listen[${seenU.get(e.u)}] — list each episode once`);
+      else seenU.set(e.u, i);
+    }
+    if (e.d != null) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(e.d));
+      const ok = m && (() => { const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3]; })();
+      if (!ok) err(file, `${at}.d is "${e.d}" — write the date published as YYYY-MM-DD, e.g. "2024-05-02"`);
+      else if (e.d > new Date().toISOString().slice(0, 10)) err(file, `${at}.d is ${e.d}, which has not happened yet`);
+    }
+    if (e.n != null && (typeof e.n !== "string" || !/^[0-9A-Za-z.\-]{1,12}$/.test(e.n))) err(file, `${at}.n is ${JSON.stringify(e.n)} — the episode number as text, e.g. "112", and only if the show numbers its episodes`);
+  });
+}
+
 /* ---------- every URL must be well-formed and https ---------- */
 const walkUrls = (node, file, at = "") => {
   if (node == null) return;
