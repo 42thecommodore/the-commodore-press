@@ -17,6 +17,7 @@ import { fontFaces, fontPreload } from "./fonts.mjs";
 import { motifSVG } from "./motif.mjs";
 import { LABEL_CSS } from "./label.mjs";
 import { minutesFor } from "./minutes.mjs";
+import { bookLink } from "./affiliate.mjs";
 
 /* When an entry's file last changed, and when it first appeared, from git. The sitemap and
    each page's JSON-LD say when a page was modified (dateModified) and published
@@ -268,7 +269,8 @@ function body(kind, b, known, plateFile, CORR = [], share = "") {
   if (b.contested) sec("s-contested", "Where it is contested", `<p>${b.contested}</p>`, "callout");
   if (b.corrected && b.corrected.length) sec("s-corrected", "Corrected", `<p class="why">Corrections are appended, never patched. What was wrong, and what is true now:</p>` + b.corrected.map(k => [k, CORR[k - 1]]).filter(x => x[1]).map(([k, c]) => `<details class="corrd" id="c-${k}"><summary><b>№ ${k}</b> · ${c.d} · ${c.t}</summary><p>${c.b}</p></details>`).join(""), "callout corr");
   if (b.changed) sec("s-changed", "What I changed my mind about", `<p>${b.changed}</p>`, "note");
-  if (b.bio) sec("s-bio", b.bio.u ? "Where to start" : "The definitive biography", `<div class="row"><b><a href="${b.bio.u || `https://search.worldcat.org/search?q=${encodeURIComponent(strip(b.bio.t) + " " + b.bio.a)}`}" rel="noopener">${b.bio.t}</a></b><span>${b.bio.a}${b.bio.y ? ` · ${b.bio.y}` : ""}</span></div><p class="why">${b.bio.why}</p>`);
+  // the book link is build/affiliate.mjs's, the same one the reader prints
+  if (b.bio) { const L = bookLink(b.bio); sec("s-bio", b.bio.u ? "Where to start" : "The definitive biography", `<div class="row"><b><a href="${L.href}" rel="${L.rel}">${b.bio.t}</a></b><span>${b.bio.a}${b.bio.y ? ` · ${b.bio.y}` : ""}</span></div><p class="why">${b.bio.why}</p>`); }
   /* Listen: podcast episodes about the person. The title is the link, in Garamond like any
      title a reader presses; the number and date are data, in mono; the show is a name. */
   if (b.listen && b.listen.length) sec("s-listen", "Listen", b.listen.map(e => `<div class="row"><b><a href="${e.u}" rel="noopener">${e.ep}</a></b><span>${e.show}${e.n || e.d ? ` · <span class="ld">${[e.n && `№ ${e.n}`, e.d && longDateF(e.d)].filter(Boolean).join(" · ")}</span>` : ""}</span>${e.why ? `<div class="why">${e.why}</div>` : ""}</div>`).join(""));

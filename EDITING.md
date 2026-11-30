@@ -298,6 +298,10 @@ Every **Sunday at 7:00**, Claude runs one improvement on its own while you are a
 - **What it will not do.** It does not choose new people for the shelf. It only drafts a Life you have marked `commissioned` in the queue. It does not touch the Atlas, the Log, the design or the tools. It does not cite a document it could not open; anything it could not open goes in `research-leads.md`. If it finds something wrong on a published page, it proposes a numbered correction on its branch. The correction reaches readers only when you ship.
 - **To throw a week away**, ignore the branch, or delete it on GitHub.
 
+### 17. Turn on affiliate links
+
+Affiliate links are off until you switch them on, and while they are off no page changes. To switch them on, open `content/affiliate.json` and fill in both lines: `"provider": "Bookshop.org"` and `"id"` with your own affiliate ID from your Bookshop.org dashboard. Before you do, confirm on Bookshop.org's affiliate help page that a book link still looks like `bookshop.org/a/<your id>/<ISBN-13>` (see `dashboard/research-leads.md`). Only a Life's book that has an `isbn` in its `bio` goes to Bookshop.org, and you copy that number from the publisher's page or a library record you opened; every other book keeps its library search, and an article or archive (`bio.u`) is never touched. Then run `npm run check`, which refuses half a switch and an ISBN that does not add up, and `npm run links`, which visits the new links. Once on, every such link says `rel="sponsored"` and the colophon prints a line telling readers the house earns a small commission. To switch off, empty both lines.
+
 ---
 
 ## The four rules of the file format

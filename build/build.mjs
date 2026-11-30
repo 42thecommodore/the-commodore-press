@@ -14,6 +14,7 @@ import { writeEntryPages, writeAbout, writeLog, writeContents, writeUpdates, UPD
 import crypto from "node:crypto";
 import { execSync } from "node:child_process";
 import { publishedLog } from "./log.mjs";
+import { affiliateColophon, bookLink } from "./affiliate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const p = (...a) => path.join(ROOT, ...a);
@@ -89,6 +90,8 @@ const split = list => {
   for (const b of list) {
     const c = { mins: minsOf(b) }, body = {};
     for (const [k, v] of Object.entries(b)) (BODY.includes(k) ? body : c)[k] = v;
+    // the book's link, from the one formula the entry page uses too (build/affiliate.mjs)
+    if (body.bio) { const L = bookLink(body.bio); body.bio = { ...body.bio, href: L.href, rel: L.rel, at: L.at }; }
     cards.push(c); bodies[b.id] = body;
   }
   return [cards, bodies];
@@ -186,6 +189,8 @@ const out = fill(typesetHTML(read("templates/shell.html")))   // the frame's own
   .replace("<!--FEED-->", () => UPDATES_LINK(SITE) + (LOG.length ? `\n<link rel="alternate" type="application/rss+xml" title="The Commodore Press — the Log" href="${SITE}/feed.xml">` : ""))
   // the colophon promises no cookies and no analytics; once a sign-up exists it also says who holds the addresses
   .replace("<!--NEWSCOLOPHON-->", NEWS && NEWS.action ? ` If you subscribe to the newsletter, your address is held by ${NEWS.provider}, used only to send it; every issue carries its own unsubscribe link.` : "")
+  // affiliate links on books: off until content/affiliate.json names a provider and the editor's id; on, the colophon says so
+  .replace("<!--AFFCOLOPHON-->", affiliateColophon())
   .replace("<!--LOGCOLOPHON-->", LOG.length ? ` Beside the wings sits <a href="log/">the Log</a>, the editor's signed column: opinion, dated and under a name, held to the same rules on sources, quotation and corrections as everything else here.` : "")
   .replace("<!--FONTS-->", () => fontPreload("") + "\n<style>" + fontFaces("") + "</style>")
   .replace("<!--CSS-->", () => LABEL_CSS + lean(read("theme/press.css")) + lean(read("theme/atlas.css")) + fillMark(lean(read("theme/reading.css"))))

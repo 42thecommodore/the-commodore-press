@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, unknownKeys } from "./json.mjs";
 import { loadLog, logRefs, hasSources } from "../build/log.mjs";
+import { PROVIDERS, affiliateOn, affiliateColophon, bookLink, isbn13 } from "../build/affiliate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const p = (...a) => path.join(ROOT, ...a);
@@ -524,6 +525,57 @@ for (const s of cssRules.filter(r => !r.sel.includes(" ") && /^[a-z]*\.[\w-]+$/.
       if (!n.provider) err("content/newsletter.json", "`action` is set but `provider` is empty — the colophon has to say who holds subscribers' addresses");
       if (/\/username\/|<|>/.test(n.action)) err("content/newsletter.json", "`action` still has the example's placeholder in it — put your own username in");
     }
+  }
+}
+
+/* ---------- affiliate links on books: one formula, and never undisclosed ----------
+   The house earns from book links (Luca's decision, 2026-11-30), switched off until
+   content/affiliate.json names a provider and the editor's id. The colophon promises that
+   nothing on the site is hidden from the reader; a link that pays the house and does not say
+   so would break that. So: the link is built only in build/affiliate.mjs (a second formula in
+   the reader or the entry page could send one of them to the shop unmarked); every printed
+   book link takes its rel from that formula; and when it is on, the colophon's disclosure is
+   wired in and every link it rewrites carries rel="sponsored". */
+{
+  const a = one("content/affiliate.json"), F = "content/affiliate.json";
+  if (a) {
+    fieldsOf(schema("affiliate"), a, F);
+    if (!!a.provider !== !!a.id) err(F, a.provider ? "`provider` is set but `id` is empty — put your own affiliate ID in, or empty both to keep affiliate links off" : "`id` is set but `provider` is empty — name the bookseller (\"Bookshop.org\"), or empty both to keep affiliate links off");
+    if (a.provider && !PROVIDERS[a.provider]) err(F, `no documented link format for "${a.provider}" in build/affiliate.mjs — the providers it knows are ${Object.keys(PROVIDERS).join(", ")}`);
+    if (a.id && !/^[A-Za-z0-9_-]+$/.test(a.id)) err(F, "`id` should be the affiliate ID alone (letters and digits), not a link or a placeholder");
+  }
+  for (const { file, data } of lives) {
+    const bio = data.bio;
+    if (!bio || bio.isbn == null) continue;
+    if (!isbn13(bio.isbn)) err(file, `bio.isbn "${bio.isbn}" is not a valid ISBN-13 (13 digits starting 978 or 979, check digit included) — copy it from the record you opened`);
+    if (bio.u) err(file, "bio has both `u` and `isbn` — `u` says the place to start is not a book; keep one");
+  }
+  // one formula: no library or bookseller address typed outside build/affiliate.mjs
+  const hosts = ["worldcat.org", ...Object.values(PROVIDERS).map(x => x.host)];
+  const walk = d => fs.existsSync(p(d)) ? fs.readdirSync(p(d), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+  for (const f of ["theme", "templates", "build"].flatMap(walk)) {
+    if (f === path.join("build", "affiliate.mjs") || !/\.(m?js|html|css)$/.test(f)) continue;
+    const src = fs.readFileSync(p(f), "utf8"), h = hosts.find(x => src.toLowerCase().includes(x));
+    if (h) err(f, `builds a book link to ${h} itself — print bookLink() from build/affiliate.mjs (the reader prints b.bio.href), so a book never goes to a shop by one road and a library by another`);
+  }
+  // every printed book link carries the rel its formula gave it, sponsored or not
+  for (const f of ["build/pages.mjs", "theme/press.js"]) {
+    const src = fs.readFileSync(p(f), "utf8"), links = [...src.matchAll(/href="\$\{(L|b\.bio)\.href\}"[^>]*>/g)];
+    if (!links.length) err(f, "prints no book link from build/affiliate.mjs — the Life's book must link through bookLink()");
+    for (const [tag, v] of links) if (!tag.includes(`rel="\${${v}.rel}"`)) err(f, `a book link (\`${tag.slice(0, 60)}…\`) does not take its rel from the formula — write rel="\${${v}.rel}", so an affiliate link always says rel="sponsored"`);
+  }
+  if (a && affiliateOn(a)) {
+    const line = affiliateColophon(a);
+    if (!line.includes(a.provider) || !/commission/.test(line)) err("build/affiliate.mjs", "affiliateColophon() must name the provider and say the house earns a commission");
+    if (!fs.readFileSync(p("templates/shell.html"), "utf8").includes("<!--AFFCOLOPHON-->")) err("templates/shell.html", "affiliate links are on, but the colophon has no <!--AFFCOLOPHON--> seam — readers would not be told the house earns from book links");
+    if (!/\.replace\(\s*"<!--AFFCOLOPHON-->"\s*,\s*affiliateColophon\(\)\s*\)/.test(fs.readFileSync(p("build/build.mjs"), "utf8"))) err("build/build.mjs", "affiliate links are on, but the build does not fill <!--AFFCOLOPHON--> from affiliateColophon() — the disclosure would not print");
+    let n = 0;
+    for (const { file, data } of lives) if (data.bio) {
+      const L = bookLink(data.bio, a);
+      if (L.sponsored) { n++; if (!/\bsponsored\b/.test(L.rel)) err(file, "its book link goes to the bookseller without rel=\"sponsored\" — fix bookLink() in build/affiliate.mjs"); }
+    }
+    if (!n) warn(F, `affiliate links are on, but no Life's book carries an \`isbn\`, so no link goes to ${a.provider} yet — add bio.isbn from a record you opened`);
   }
 }
 
