@@ -710,3 +710,25 @@ From the `press-researcher` sweep for the queue row of the same date. Opened: Ne
 - `alan-turing`: Hodges, *Alan Turing: The Enigma* (1983), unread; the house read his Oxford DNB entry. Brown's statement as published by Number 10 or the Telegraph, 10 September 2009 (the house read Manchester's report of 11 September). Copeland's own published case (his 2012 Oxford paper or *Turing: Pioneer of the Information Age*). The source of the 'at least two years' estimate (Hinsley is the usual name; unopened). A cleared portrait: see the plate row in the queue.
 
 - 2026-11-26 release gate, cut or narrowed for want of a document: "he and King had little contact until early 1963" (no source opened; D'Emilio, or the King Papers' letters of 1961–62); the oral history's year of publication, 1988 (not in the King Papers' footnote as read); "on the floor of the Senate" for Thurmond (OutHistory says only that he attacked him; History.com gives no date or place). The 1953 sentence: EJI says 60 days, some outlets say 50; EJI was the one opened.
+
+## 2026-12-08 · four leads swept, none closed — the network refused the documents
+
+Three `press-researcher` sweeps ran on the Desilu, Social Security, Franklin and Thorp
+rows. Every primary host was refused by this environment's network policy: ssa.gov,
+web.archive.org, avalon.law.yale.edu, archives.gov, lantern.mediahist.org,
+worldradiohistory.com, escholarship.org, cs.virginia.edu, content.time.com. archive.org's
+item pages load, but its file servers do not, so no OCR text could be read. A request to
+add the archive hosts to the environment was rejected by the environments service. What
+follows came from search summaries and one Wikipedia page. **None of it is a source.**
+
+**`lucille-ball` · Desilu.**
+- Buyout and presidency, November 1962: Wall Street Journal, "Arnaz Quits Presidency Of Desilu; Former Wife, Lucille Ball, Gets Post", 9 Nov 1962, p. 18 (cited by Wikipedia, not opened). TV Radio Mirror, 1963 (lantern.mediahist.org/catalog/radiotv00ma_0165), reportedly gives 300,350 shares, 52 per cent. Broadcasting, Nov 1962 (archive.org `broadcastingtele63unse` / `_0`).
+- Price: three figures circulate — "$2,000,000 and change" (Time, content.time.com article 829414, snippet only), $2.5 million, and the popular $3 million. Print none until one document is open.
+- "First woman to head a major studio": found only uncited, in Wikipedia; one snippet hedges it as the first "since Mary Pickford". No 1962 document found saying "first". The entry's present wording ("frequently described as") is the honest one.
+- Sale to Gulf+Western: Daily Variety, "G&W reaches deal with Desilu", 15 Feb 1967, pp. 1, 14. $17 million is given as *her shares* in one place and as the deal value in others; Wikipedia's own article dates it both 1967 and 1968.
+
+**`frances-perkins` · the 1935 exclusions.** Nothing opened. To open: DeWitt, *Social Security Bulletin* 70(4), 2010 (ssa.gov/policy/docs/ssb/v70n4/v70n4p49.html); ssa.gov/history/hquotes2.html (the 1935 statements of reasons); Davies & Derthick, *PSQ* 112(2), 1997; Katznelson, Lieberman, Quadagno or Poole for the other side. The circulating "65 per cent of African Americans excluded" has no traced author or denominator — do not print it.
+
+**`benjamin-franklin` · "the only man who signed" the four.** Corroborated, not sourced. The signer blocks to open: Avalon's Declaration, fr1778-2.asp (Alliance; Amity and Commerce was signed the same day, 6 Feb 1778), paris.asp (Adams, Franklin, Jay), and the Archives' Constitution. Popular accounts count three, four or five documents; keep the entry's four named. Do not confuse with Roger Sherman's different four (Association, Declaration, Articles, Constitution).
+
+**`edward-thorp` · "the first wearable computer".** Thorp, "The Invention of the First Wearable Computer", ISWC 1998, open copies at escholarship.org/uc/item/8342j4k0 and cs.virginia.edu/~evans/thorp.pdf — neither could be fetched. The word "first" is Thorp's own title; the entry states it in the house's voice. Once the paper is open, the decision for Luca is whether to write it as "which Thorp later called the first wearable computer". Dates seen in summaries: built 1960–61, tried in Las Vegas in summer 1961 (UC Irvine's exhibit says August).
