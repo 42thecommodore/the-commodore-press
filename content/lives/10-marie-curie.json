@@ -16,6 +16,7 @@
   "copy": [
     "Maria Skłodowska came from Russian-ruled Poland to study in Paris, and as Marie Curie did the work two Nobel committees named. The Physics prize of 1903 was for research on the radiation Henri Becquerel had found. The Chemistry prize of 1911 was hers alone, for the discovery of radium and polonium, the isolation of radium and the study of its nature and compounds.",
     "The first prize nearly went without her. Members of the Paris Academy of Sciences, among them Poincaré, Darboux, Lippmann and Mascart, proposed Becquerel and Pierre Curie. Marie was not on it. The Swedish mathematician Gösta Mittag-Leffler wrote to Pierre to tell him he was being considered. Pierre's reply is dated 6 August 1903. In the American Institute of Physics's translation: 'If it is true that one is seriously thinking about me [for the Nobel Prize], I very much wish to be considered together with Madame Curie with respect to our research on radioactive bodies.' A nomination of her from the year before was found and accepted. The prize was split: half to Becquerel, a quarter each to Pierre and Marie.",
+    "In the war she took radiology to the wounded. In La Radiologie et la Guerre (1921) she writes that she equipped 18 cars whose own engines drove the X-ray dynamo, each crewed by a doctor, a technician and a chauffeur, and kept a limousine fitted out in her laboratory to carry equipment to the hospitals that asked for it. Her daughter Ève’s biography of 1938 counts twenty cars and two hundred rooms, and credits them with more than a million men examined. The million is Marie’s own figure, and it is for the whole of France: about 900,000 wounded, and 1,100,000 examinations, by every X-ray service in the country in 1917 and 1918.",
     "Her notebooks are famous for something else. The radioactive particles they absorbed in the laboratory are, says the Bibliothèque nationale de France, still active. The Curie papers came to its manuscripts department in 1967 and were assessed by radiation-protection experts on arrival. They are covered in plastic where needed, and may be consulted only on very particular requests under a strict protocol. Two of them sit in a case in the BnF's museum. A visitor who stands in front of them for ten minutes receives about 2 nanosieverts."
   ],
   "bio": {
@@ -54,6 +55,14 @@
     {
       "b": "1967 · ten minutes · about 2 nanosieverts",
       "s": "The notebooks' arrival, consultation rules and the dose measured at the museum case by Marc Ammerich: Bibliothèque nationale de France, 'Les cahiers de Marie Curie conservés à la BnF sont-ils radioactifs ?', bnf.fr"
+    },
+    {
+      "b": "18 · 900,000 · 1,100,000",
+      "s": "The dynamo cars she equipped herself, and the wounded examined and examinations made by all French services in 1917–18: Marie Curie, La Radiologie et la Guerre (Paris: Alcan, 1921), the chapter on hospital installations and radiological cars, read in the Project Gutenberg text (no. 44098)"
+    },
+    {
+      "b": "twenty · two hundred · a million",
+      "s": "Ève’s count, with the million credited to her mother’s own cars and rooms: Ève Curie, Madame Curie, trans. Vincent Sheean (1938), the chapter on the war, read in the Internet Archive OCR text"
     }
   ],
   "corrected": [
